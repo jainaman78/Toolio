@@ -19,6 +19,12 @@ const tools = [
     href: "/tools/split-pdf",
   },
   {
+    name: "Compress PDF",
+    desc: "Reduce PDF file size with adjustable image quality and page rotation.",
+    category: "PDF",
+    href: "/tools/compress-pdf",
+  },
+  {
     name: "Image Compressor",
     desc: "Reduce image file size and download a lighter copy.",
     category: "Image",
@@ -29,6 +35,30 @@ const tools = [
     desc: "Resize an image to exact pixel dimensions.",
     category: "Image",
     href: "/tools/image-resizer",
+  },
+  {
+    name: "JPG to PNG",
+    desc: "Convert JPG and JPEG images to PNG with a preview.",
+    category: "Image",
+    href: "/tools/jpg-to-png",
+  },
+  {
+    name: "Unlock PDF",
+    desc: "Remove PDF password encryption when you know its password.",
+    category: "PDF Security",
+    href: "/tools/unlock-pdf",
+  },
+  {
+    name: "Protect PDF",
+    desc: "Encrypt a PDF with an opening password using AES-256.",
+    category: "PDF Security",
+    href: "/tools/protect-pdf",
+  },
+  {
+    name: "Sign PDF",
+    desc: "Draw a visible signature and add it to selected PDF pages.",
+    category: "PDF Security",
+    href: "/tools/sign-pdf",
   },
   {
     name: "QR Code Generator",
@@ -65,6 +95,7 @@ const tools = [
 const categories = [
   "All",
   "PDF",
+  "PDF Security",
   "Image",
   "Text",
   "Generator",

@@ -1714,3 +1714,563 @@ textarea {
     align-self: center;
   }
 }
+
+/* PDF compression controls and page previews */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.compress-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.compress-section-heading h2 {
+  margin: 0 0 5px;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+
+.compress-section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.compression-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.compression-option {
+  min-height: 82px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+  cursor: pointer;
+}
+
+.compression-option-selected {
+  border-color: var(--accent);
+  background: #fff7f2;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.compression-option input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.compression-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.compression-option-copy strong {
+  font-size: 13px;
+}
+
+.compression-option-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.pdf-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.preview-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+}
+
+.remove-pdf-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.page-preview-viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f7f6f1;
+}
+
+.page-preview-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.page-preview-controls label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.page-select {
+  width: auto;
+  min-width: 95px;
+  padding: 7px 10px;
+}
+
+.current-page-preview {
+  width: min(100%, 390px);
+}
+
+.pdf-preview-loader {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pdf-preview-loader svg {
+  color: var(--accent-dark);
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap .field {
+  padding-right: 48px;
+}
+
+.password-visibility-button {
+  position: absolute;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.password-visibility-button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.password-hint {
+  margin: -12px 0 0;
+  font-size: 12px;
+}
+
+.signature-pad-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+}
+
+.signature-pad {
+  width: 100%;
+  height: 175px;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signature-pad-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #aaa99f;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.signature-clear-button {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+}
+
+.signature-scope-fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signature-scope-fieldset legend {
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.signature-scope-options {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f6f1;
+}
+
+.signature-scope-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.signature-scope-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.signature-scope-option-active {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #25241e0d;
+}
+
+.signature-scope-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* JPG to PNG preview and conversion progress */
+.jpg-to-png-tool {
+  gap: 18px;
+}
+
+.jpg-remove-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.jpg-preview-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.jpg-preview-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffefa;
+}
+
+.jpg-preview-heading {
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.jpg-preview-heading h2 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.jpg-preview-heading span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.jpg-preview-stage {
+  height: 245px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #f3f2ed;
+}
+
+.jpg-preview-stage > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 1px 5px #25241e24;
+}
+
+.jpg-preview-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.jpg-preview-placeholder svg {
+  color: #aaa99f;
+}
+
+.jpg-preview-caption {
+  min-height: 37px;
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.jpg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.jpg-download-disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.jpg-progress-slot {
+  min-height: 110px;
+}
+
+.jpg-progress-idle {
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 13px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.jpg-progress-idle span:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.jpg-progress-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f6f1;
+}
+
+.jpg-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.jpg-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e6e4dc;
+}
+
+.jpg-progress-track > span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.jpg-progress-card p {
+  margin: 0;
+  color: var(--success);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.pdf-preview-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+}
+
+.pdf-preview-image-wrap {
+  height: 205px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: #f3f2ed;
+}
+
+.pdf-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 1px 5px #25241e24;
+}
+
+.pdf-preview-footer {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rotate-button {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.rotate-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+
+.rotate-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-count {
+  display: inline-flex;
+  min-width: 23px;
+  height: 23px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  vertical-align: 2px;
+}
+
+.filename-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.filename-input-wrap .field {
+  flex: 1;
+}
+
+.filename-input-wrap > span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.compress-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px;
+  border: 1px solid #cfe2d3;
+  border-radius: 9px;
+  background: #f1f8f1;
+}
+
+.compress-result h2 {
+  margin: 0 0 5px;
+  font-size: 16px;
+}
+
+.compress-result p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Responsive controls for JPG conversion and PDF compression */
+@media (max-width: 560px) {
+  .compression-options { grid-template-columns: 1fr; }
+  .jpg-preview-section { grid-template-columns: 1fr; }
+  .jpg-preview-stage { height: 220px; }
+  .jpg-actions > .primary-button { flex: 1 1 100%; }
+  .compression-option { min-height: 0; padding: 12px; }
+  .pdf-preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pdf-preview-image-wrap { height: 170px; padding: 7px; }
+  .compress-result { align-items: stretch; flex-direction: column; padding: 14px; }
+}
