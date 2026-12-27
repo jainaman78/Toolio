@@ -14,7 +14,15 @@ export const metadata: Metadata = {
     description:
       "Split PDF documents into separate files, extract pages, and download your PDFs for free.",
     url: "/tools/split-pdf",
+    siteName: "Toolio",
+    locale: "en_US",
     type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Split PDF Online Free | Toolio",
+    description:
+      "Split a PDF by page ranges, extract selected pages, or save every page as a separate file.",
   },
 };
 
