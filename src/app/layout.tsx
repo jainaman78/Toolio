@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://toolios101.vercel.app"),
 
   title: {
-    default: "Toolio — Free Online PDF, Image and Text Tools",
+    default: "Toolio | Small tools. Less busywork.",
     template: "%s | Toolio",
   },
 
@@ -35,13 +35,20 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "Toolio — Free Online Tools",
+    title: "Toolio | Small tools. Less busywork.",
     description:
-      "Free online tools for PDFs, images, text and everyday tasks.",
+      "Quick tools for everyday PDF, image, text and calculator tasks. Get useful work done with less busywork.",
     url: "https://toolios101.vercel.app",
     siteName: "Toolio",
     locale: "en_US",
     type: "website",
+  },
+
+  twitter: {
+    card: "summary",
+    title: "Toolio | Small tools. Less busywork.",
+    description:
+      "Quick tools for everyday PDF, image, text and calculator tasks. Get useful work done with less busywork.",
   },
 
   robots: {

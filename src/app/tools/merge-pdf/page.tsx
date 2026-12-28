@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "Merge PDF Files Online Free | Toolio",
   description:
     "Merge multiple PDF files into one document for free. Upload, reorder and combine PDF files directly in your browser. No account required.",
+  alternates: {
+    canonical: "/tools/merge-pdf",
+  },
   robots: {
     index: true,
     follow: true,
@@ -15,7 +18,16 @@ export const metadata: Metadata = {
     title: "Merge PDF Files Online Free | Toolio",
     description:
       "Combine multiple PDF documents into one file. Arrange your files and download your merged PDF for free.",
+    url: "/tools/merge-pdf",
+    siteName: "Toolio",
+    locale: "en_US",
     type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Merge PDF Files Online Free | Toolio",
+    description:
+      "Combine multiple PDF documents into one file. Arrange their order and download one merged PDF.",
   },
 };
 
