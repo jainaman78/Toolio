@@ -222,7 +222,7 @@ select:focus {
 
 .tool-card {
   display: block;
-  min-height: 160px;
+  min-height: 220px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -233,6 +233,218 @@ select:focus {
 .tool-card:hover {
   border-color: #c7bdb3;
   transform: translateY(-2px);
+}
+
+.tool-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tool-card-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  border-radius: 11px;
+  transition: transform 0.18s ease;
+}
+
+.tool-card:hover .tool-card-icon {
+  transform: translateY(-2px);
+}
+
+.tool-card-icon-coral {
+  background: #ffe4db;
+  color: #e65e3c;
+}
+
+.tool-card-icon-green {
+  background: #e8f2dc;
+  color: #6e9f41;
+}
+
+.tool-card-icon-blue {
+  background: #e4ebfb;
+  color: #4e73b5;
+}
+
+.tool-card-icon-teal {
+  background: #ddf1eb;
+  color: #348978;
+}
+
+.tool-card-icon-purple {
+  background: #eee6fa;
+  color: #7756aa;
+}
+
+.tool-card-icon-amber {
+  background: #fff0d2;
+  color: #a97515;
+}
+
+.conversion-preview-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.conversion-preview-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.conversion-preview-heading {
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.conversion-preview-heading h2 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.conversion-preview-heading span,
+.conversion-preview-caption {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.conversion-preview-stage {
+  height: 245px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 12px;
+  background: #f3f2ed;
+}
+
+.conversion-preview-stage > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 1px 5px #25241e24;
+}
+
+.conversion-preview-pdf {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fffefa;
+}
+
+.conversion-preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  max-width: 90%;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.conversion-preview-empty svg {
+  color: var(--accent-dark);
+}
+
+.conversion-preview-empty strong {
+  color: var(--ink);
+}
+
+.conversion-preview-caption {
+  min-height: 37px;
+  margin: 0;
+  padding: 10px 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.conversion-selected-file {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.conversion-selected-preview {
+  width: min(100%, 440px);
+  height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f3f2ed;
+}
+
+.conversion-selected-preview > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 1px 5px #25241e24;
+}
+
+.conversion-selected-preview .conversion-preview-pdf {
+  width: 100%;
+  height: 100%;
+}
+
+.conversion-selected-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.conversion-selected-summary svg {
+  color: var(--accent-dark);
+}
+
+.conversion-selected-summary strong {
+  color: var(--ink);
+}
+
+.conversion-selected-file h2,
+.conversion-selected-file p {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.conversion-selected-file h2 {
+  font-size: 16px;
+}
+
+.conversion-selected-file p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.conversion-selected-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .tool-card h3 {
@@ -2265,6 +2477,10 @@ textarea {
 
 /* Responsive controls for JPG conversion and PDF compression */
 @media (max-width: 560px) {
+  .conversion-selected-preview {
+    height: 190px;
+  }
+
   .compression-options { grid-template-columns: 1fr; }
   .jpg-preview-section { grid-template-columns: 1fr; }
   .jpg-preview-stage { height: 220px; }
