@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Download, FileOutput, FileUp, LoaderCircle, Upload } from "lucide-react";
+import { CheckCircle2, Download, FileOutput, FileUp, LoaderCircle, Upload } from "lucide-react";
 import ToolShell from "@/components/ToolShell";
 import ToolHowToFaq from "@/components/ToolHowToFaq";
 import {
   excelToPdf,
   pdfToExcel,
   pdfToPowerPoint,
-  powerPointToPdf,
   rasterizeSvg,
 } from "@/lib/conversion-engine";
 
@@ -67,14 +66,15 @@ const guides: Record<ConversionKind, Guide> = {
   },
   "powerpoint-to-pdf": {
     howToTitle: "How to convert PowerPoint to PDF",
-    description: "Create a PDF from a PPTX presentation’s text and pictures.",
+    description: "Render complete PPTX slide layouts in the browser and package them as high-resolution PDF pages.",
     steps: [
       { title: "Choose a PPTX file", description: "Select a PowerPoint presentation in .pptx format." },
-      { title: "Convert the slides", description: "Toolio reads slide text and pictures and lays them out as PDF pages." },
+      { title: "Render the slides", description: "Toolio renders each slide, including supported text, charts, shapes, images and layout, into a PDF page." },
       { title: "Download your PDF", description: "Save the converted PDF to your device." },
     ],
     faqs: [
-      { question: "Will the PDF exactly match PowerPoint?", answer: "This browser converter preserves slide pictures and basic text placement. It does not reproduce animations, transitions, charts, embedded media, theme effects or every font and shape style." },
+      { question: "Will the PDF exactly match PowerPoint?", answer: "The browser renderer supports many common slide elements, including text, shapes, tables, images and 2D charts. Differences can remain in unsupported PowerPoint features, chart layout, SmartArt and fonts that are unavailable in the browser." },
+      { question: "Can I select or edit the slide text in the PDF?", answer: "Each PDF page is a high-resolution image of its rendered slide, so the visual layout is retained but slide text and objects are not individually selectable." },
       { question: "Does it accept older .ppt files?", answer: "This tool supports .pptx files. Save older presentations as .pptx before converting." },
       { question: "Is the presentation uploaded?", answer: "No. The file is processed locally in your browser." },
     ],
@@ -113,10 +113,73 @@ const config: Record<ConversionKind, { title: string; description: string; accep
   "image-to-svg": { title: "Image to SVG", description: "Wrap a JPG, PNG, WebP or other image in an SVG file. This keeps the image raster; it does not trace it into editable vector shapes.", accept: "image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif", inputName: "image", button: "Convert to SVG", suffix: "svg", limit: "100 MB" },
   "svg-to-image": { title: "SVG to Image", description: "Render an SVG file as a PNG, JPEG or WebP image. Conversion stays in your browser.", accept: "image/svg+xml,.svg", inputName: "SVG image", button: "Convert image", suffix: "png", limit: "25 MB" },
   "pdf-to-powerpoint": { title: "PDF to PowerPoint", description: "Create a PPTX presentation with one image-backed slide for each PDF page.", accept: "application/pdf,.pdf", inputName: "PDF", button: "Convert to PowerPoint", suffix: "pptx", limit: "100 MB" },
-  "powerpoint-to-pdf": { title: "PowerPoint to PDF", description: "Convert text and pictures from a PPTX presentation into PDF pages. Complex PowerPoint effects and formatting may not be reproduced.", accept: "application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx", inputName: "PowerPoint presentation", button: "Convert to PDF", suffix: "pdf", limit: "100 MB" },
+  "powerpoint-to-pdf": { title: "PowerPoint to PDF", description: "Render PPTX slides in your browser and export them as high-resolution PDF pages. Some advanced PowerPoint features may look different.", accept: "application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx", inputName: "PowerPoint presentation", button: "Convert to PDF", suffix: "pdf", limit: "100 MB" },
   "pdf-to-excel": { title: "PDF to Excel", description: "Extract selectable text from PDF pages into an XLSX workbook, with one worksheet per page.", accept: "application/pdf,.pdf", inputName: "PDF", button: "Convert to Excel", suffix: "xlsx", limit: "100 MB" },
   "excel-to-pdf": { title: "Excel to PDF", description: "Convert cell values from an XLSX workbook into clean, printable PDF tables.", accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx", inputName: "Excel workbook", button: "Convert to PDF", suffix: "pdf", limit: "100 MB" },
 };
+
+async function renderPowerPointToPdf(input: ArrayBuffer, report: (message: string) => void) {
+  const [{ parseZip, buildPresentation, renderSlide, RECOMMENDED_ZIP_LIMITS }, { toBlob }, { PDFDocument }] = await Promise.all([
+    import("@aiden0z/pptx-renderer"),
+    import("html-to-image"),
+    import("pdf-lib"),
+  ]);
+  const files = await parseZip(input, RECOMMENDED_ZIP_LIMITS);
+  const presentation = buildPresentation(files);
+  const slides = presentation.slides.filter((slide) => !slide.hidden);
+  if (!slides.length) throw new Error("This presentation has no visible slides to export.");
+  if (slides.length > 100) throw new Error("PDF export is limited to 100 visible presentation slides.");
+
+  const pageWidth = 960;
+  const pageHeight = pageWidth * presentation.height / presentation.width;
+  const pdf = await PDFDocument.create();
+  pdf.setTitle("PowerPoint presentation");
+  pdf.setProducer("Toolio browser converter");
+  const stage = window.document.createElement("div");
+  Object.assign(stage.style, {
+    position: "fixed",
+    left: "-100000px",
+    top: "0",
+    width: `${presentation.width}px`,
+    height: `${presentation.height}px`,
+    overflow: "hidden",
+    pointerEvents: "none",
+  });
+  window.document.body.appendChild(stage);
+
+  try {
+    for (let index = 0; index < slides.length; index += 1) {
+      report(`Rendering slide ${index + 1} of ${slides.length}...`);
+      const handle = renderSlide(presentation, slides[index], {
+        externalMedia: "block",
+        onNodeError: (nodeId, error) => console.warn(`PowerPoint slide ${index + 1} element ${nodeId} could not be rendered:`, error),
+      });
+      stage.replaceChildren(handle.element);
+      try {
+        await handle.ready;
+        await window.document.fonts.ready;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const imageBlob = await toBlob(handle.element, {
+          width: presentation.width,
+          height: presentation.height,
+          pixelRatio: 2.5,
+          waitForFonts: true,
+        });
+        if (!imageBlob) throw new Error(`Slide ${index + 1} could not be captured.`);
+        const image = await pdf.embedPng(await imageBlob.arrayBuffer());
+        const page = pdf.addPage([pageWidth, pageHeight]);
+        page.drawImage(image, { x: 0, y: 0, width: pageWidth, height: pageHeight });
+      } finally {
+        handle.dispose();
+        stage.replaceChildren();
+      }
+    }
+    report("Packaging the PDF...");
+    return pdf.save({ useObjectStreams: true });
+  } finally {
+    stage.remove();
+  }
+}
 
 function safeBaseName(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").replace(/[. ]+$/g, "").trim() || "converted-file";
@@ -230,7 +293,7 @@ export default function ConversionTool({ kind }: { kind: ConversionKind }) {
         const bytes = await pdfToPowerPoint(input, setProgress);
         blob = new Blob([bytes as BlobPart], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
       } else if (kind === "powerpoint-to-pdf") {
-        const bytes = await powerPointToPdf(input, setProgress);
+        const bytes = await renderPowerPointToPdf(input, setProgress);
         blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
       } else if (kind === "pdf-to-excel") {
         const bytes = await pdfToExcel(input, setProgress);
@@ -244,8 +307,7 @@ export default function ConversionTool({ kind }: { kind: ConversionKind }) {
       setProgress("Conversion complete");
     } catch (failure) {
       console.error(`${detail.title} conversion failed:`, failure);
-      const message = failure instanceof Error ? failure.message : "The selected file could not be converted.";
-      setError(message.slice(0, 260));
+      setError("We couldn't convert this file. Check that it's a supported, uncorrupted file and try again.");
       setProgress("");
     } finally {
       setBusy(false);
@@ -288,8 +350,8 @@ export default function ConversionTool({ kind }: { kind: ConversionKind }) {
         <button type="button" className="primary-button merge-button" onClick={convert} disabled={!file || busy}>
           {busy ? <><LoaderCircle size={18} className="animate-spin" /> Converting...</> : <><FileOutput size={18} /> {detail.button}</>}
         </button>
-        {progress && <div className="tool-status" role="status" aria-live="polite"><LoaderCircle size={18} className={busy ? "animate-spin" : ""} /><span>{progress}</span></div>}
-        {error && <div className="tool-error" role="alert">{error}</div>}
+        {progress && <div className="tool-status" role="status" aria-live="polite">{busy ? <LoaderCircle size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}<span>{progress}</span></div>}
+        {error && <div className="tool-error" role="alert">The file could not be converted. Check that it is valid and try again.</div>}
         {output && <div className="compress-result" role="status">
           <div><h2>Your converted file is ready</h2><p>{output.name} · {(output.size / 1024).toFixed(1)} KB</p></div>
           <a className="primary-button" href={output.url} download={output.name}><Download size={18} /> Download file</a>

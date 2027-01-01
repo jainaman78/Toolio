@@ -13,7 +13,6 @@ const R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationship
 const REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
 type ProgressReporter = (message: string) => void;
 type Sheet = { name: string; rows: Map<number, Map<number, string>> };
-type SlideTransform = { x: number; y: number; width: number; height: number };
 
 function xmlEscape(value: string) {
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[<>&"']/g, (character) => ({
@@ -61,8 +60,8 @@ function columnIndex(reference: string) {
 }
 
 export async function rasterizeSvg(source: string, format: "image/png" | "image/jpeg" | "image/webp", quality: number) {
-  const document = xmlDocument(source, "SVG");
-  const root = document.documentElement;
+  const svgDocument = xmlDocument(source, "SVG");
+  const root = svgDocument.documentElement;
   if (root.localName.toLowerCase() !== "svg") throw new Error("Choose a valid SVG image.");
   if (!root.namespaceURI) root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   const viewBox = (root.getAttribute("viewBox") ?? root.getAttribute("viewbox") ?? "").trim().split(/[\s,]+/).map(Number);
@@ -88,7 +87,7 @@ export async function rasterizeSvg(source: string, format: "image/png" | "image/
       element.textContent = (element.textContent ?? "").replace(/@import[^;]*;?/gi, "").replace(/url\s*\([^)]*(?:https?:|file:|\/\/)[^)]*\)/gi, "none");
     }
   }
-  const safeSource = new XMLSerializer().serializeToString(document);
+  const safeSource = new XMLSerializer().serializeToString(svgDocument);
   const blob = new Blob([safeSource], { type: "image/svg+xml" });
   const url = URL.createObjectURL(blob);
   try {
@@ -98,7 +97,7 @@ export async function rasterizeSvg(source: string, format: "image/png" | "image/
     const width = image.naturalWidth || 1200;
     const height = image.naturalHeight || 800;
     if (width * height > 64_000_000) throw new Error("This SVG is too large to render in the browser.");
-    const canvas = document.createElement("canvas");
+    const canvas = window.document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
@@ -204,168 +203,6 @@ export async function pdfToPowerPoint(input: ArrayBuffer, report: ProgressReport
 
   report("Packaging the PowerPoint file...");
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 5 } });
-}
-
-function slideTransform(element: Element, slideWidth: number, slideHeight: number, pageWidth: number, pageHeight: number): SlideTransform | null {
-  const transforms = element.getElementsByTagNameNS(A_NS, "xfrm");
-  const transform = transforms[0];
-  if (!transform) return null;
-  const offset = transform.getElementsByTagNameNS(A_NS, "off")[0];
-  const extent = transform.getElementsByTagNameNS(A_NS, "ext")[0];
-  if (!offset || !extent) return null;
-  return {
-    x: (Number(offset.getAttribute("x")) / slideWidth) * pageWidth,
-    y: (Number(offset.getAttribute("y")) / slideHeight) * pageHeight,
-    width: (Number(extent.getAttribute("cx")) / slideWidth) * pageWidth,
-    height: (Number(extent.getAttribute("cy")) / slideHeight) * pageHeight,
-  };
-}
-
-function wrapText(text: string, font: PDFFont, size: number, maxWidth: number) {
-  const words = text.replace(/[^\x20-\x7e\u00a0-\u00ff]/g, "?").split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else line = candidate;
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-function pptxShapeLines(shape: Element) {
-  const paragraphs = Array.from(shape.getElementsByTagNameNS(A_NS, "p"));
-  return paragraphs.map((paragraph) => Array.from(paragraph.getElementsByTagNameNS(A_NS, "t")).map((node) => node.textContent ?? "").join("")).filter(Boolean);
-}
-
-function pptxShapeFontSize(shape: Element) {
-  const properties = shape.getElementsByTagNameNS(A_NS, "rPr")[0] ?? shape.getElementsByTagNameNS(A_NS, "defRPr")[0];
-  const size = Number(properties?.getAttribute("sz") ?? "1800") / 100;
-  return Math.max(7, Math.min(48, Number.isFinite(size) ? size : 18));
-}
-
-function drawShapeText(page: PDFPage, shape: Element, slideWidth: number, slideHeight: number, pageWidth: number, pageHeight: number, font: PDFFont) {
-  const lines = pptxShapeLines(shape);
-  if (!lines.length) return;
-  const transform = slideTransform(shape, slideWidth, slideHeight, pageWidth, pageHeight);
-  const box = transform ?? { x: 36, y: 48, width: pageWidth - 72, height: 80 };
-  const fontSize = pptxShapeFontSize(shape);
-  const wrapped = lines.flatMap((line) => wrapText(line, font, fontSize, Math.max(20, box.width - 8)));
-  const lineHeight = fontSize * 1.25;
-  wrapped.forEach((line, index) => {
-    const top = box.y + 5 + index * lineHeight;
-    if (top < pageHeight && top + fontSize < pageHeight) {
-      page.drawText(line, { x: box.x + 4, y: pageHeight - top - fontSize, size: fontSize, font, color: rgb(0.12, 0.14, 0.12), maxWidth: Math.max(20, box.width - 8) });
-    }
-  });
-}
-
-async function zipImageToPng(bytes: Uint8Array, contentType: string) {
-  if (contentType === "image/png") return bytes;
-  if (contentType === "image/jpeg" || contentType === "image/jpg") return bytes;
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: contentType }));
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas is unavailable in this browser.");
-    context.drawImage(image, 0, 0);
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("A slide image could not be decoded.")), "image/png"));
-    return new Uint8Array(await blob.arrayBuffer());
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-export async function powerPointToPdf(input: ArrayBuffer, report: ProgressReporter) {
-  const zip = await JSZip.loadAsync(input);
-  const presentationEntry = zip.file("ppt/presentation.xml");
-  const presentationRelsEntry = zip.file("ppt/_rels/presentation.xml.rels");
-  if (!presentationEntry || !presentationRelsEntry) throw new Error("Choose a valid .pptx presentation file.");
-  const presentation = xmlDocument(await presentationEntry.async("string"), "PowerPoint");
-  const relationships = xmlDocument(await presentationRelsEntry.async("string"), "PowerPoint relationships");
-  const relationshipById = new Map(Array.from(relationships.getElementsByTagNameNS(REL_NS, "Relationship")).map((relation) => [relation.getAttribute("Id") ?? "", relation.getAttribute("Target") ?? ""]));
-  const slideIds = Array.from(presentation.getElementsByTagNameNS(P_NS, "sldId"));
-  if (!slideIds.length) throw new Error("This presentation does not contain any slides.");
-  if (slideIds.length > 100) throw new Error("PDF export is limited to 100 presentation slides.");
-  const slideSize = presentation.getElementsByTagNameNS(P_NS, "sldSz")[0];
-  const slideWidth = Number(slideSize?.getAttribute("cx") ?? 9144000);
-  const slideHeight = Number(slideSize?.getAttribute("cy") ?? 5143500);
-  const pageWidth = 960;
-  const pageHeight = pageWidth * slideHeight / slideWidth;
-  const pdf = await PDFDocument.create();
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const imageCache = new Map<string, Awaited<ReturnType<typeof pdf.embedPng>>>();
-
-  for (let index = 0; index < slideIds.length; index += 1) {
-    report(`Reading slide ${index + 1} of ${slideIds.length}...`);
-    const relationId = slideIds[index].getAttributeNS(R_NS, "id") ?? "";
-    const slideTarget = relationshipById.get(relationId);
-    if (!slideTarget) continue;
-    const slidePath = normalizeZipPath("ppt", slideTarget);
-    const slideEntry = zip.file(slidePath);
-    if (!slideEntry) continue;
-    const slide = xmlDocument(await slideEntry.async("string"), "slide");
-    const slideRelsPath = normalizeZipPath("ppt/slides", `_rels/${slidePath.split("/").pop()}.rels`);
-    const slideRelsEntry = zip.file(slideRelsPath);
-    const slideRelations = slideRelsEntry ? xmlDocument(await slideRelsEntry.async("string"), "slide relationships") : null;
-    const imageRelationMap = new Map<string, string>();
-    for (const relation of Array.from(slideRelations?.getElementsByTagNameNS(REL_NS, "Relationship") ?? [])) {
-      imageRelationMap.set(relation.getAttribute("Id") ?? "", relation.getAttribute("Target") ?? "");
-    }
-
-    const page = pdf.addPage([pageWidth, pageHeight]);
-    page.drawRectangle({ x: 0, y: 0, width: pageWidth, height: pageHeight, color: rgb(1, 1, 1) });
-    for (const picture of Array.from(slide.getElementsByTagNameNS(P_NS, "pic"))) {
-      const blip = picture.getElementsByTagNameNS(A_NS, "blip")[0];
-      const imageId = blip?.getAttributeNS(R_NS, "embed") ?? "";
-      const imageTarget = imageRelationMap.get(imageId);
-      if (!imageTarget) continue;
-      const imagePath = normalizeZipPath(`ppt/slides`, imageTarget);
-      const imageEntry = zip.file(imagePath);
-      if (!imageEntry) continue;
-      let image = imageCache.get(imagePath);
-      if (!image) {
-        const imageBytes = await imageEntry.async("uint8array");
-        const extension = imagePath.split(".").pop()?.toLowerCase() ?? "";
-        if (extension === "png") image = await pdf.embedPng(imageBytes);
-        else if (extension === "jpg" || extension === "jpeg") image = await pdf.embedJpg(imageBytes);
-        else {
-          const contentType = extension === "svg" ? "image/svg+xml" : `image/${extension}`;
-          const png = await zipImageToPng(imageBytes, contentType);
-          image = await pdf.embedPng(png);
-        }
-        imageCache.set(imagePath, image);
-      }
-      const transform = slideTransform(picture, slideWidth, slideHeight, pageWidth, pageHeight);
-      const box = transform ?? { x: 0, y: 0, width: pageWidth, height: pageHeight };
-      page.drawImage(image, { x: box.x, y: pageHeight - box.y - box.height, width: box.width, height: box.height });
-    }
-
-    for (const shape of Array.from(slide.getElementsByTagNameNS(P_NS, "sp"))) {
-      const textBody = shape.getElementsByTagNameNS(P_NS, "txBody")[0];
-      if (textBody) drawShapeText(page, shape, slideWidth, slideHeight, pageWidth, pageHeight, regular);
-    }
-    for (const graphicFrame of Array.from(slide.getElementsByTagNameNS(P_NS, "graphicFrame"))) {
-      const text = Array.from(graphicFrame.getElementsByTagNameNS(A_NS, "t")).map((node) => node.textContent ?? "").filter(Boolean).join("  |  ");
-      if (text) {
-        const transform = slideTransform(graphicFrame, slideWidth, slideHeight, pageWidth, pageHeight);
-        const box = transform ?? { x: 36, y: 48, width: pageWidth - 72, height: 100 };
-        const lines = wrapText(text, regular, 10, Math.max(30, box.width - 8));
-        lines.forEach((line, lineIndex) => page.drawText(line, { x: box.x + 4, y: pageHeight - box.y - 14 - lineIndex * 13, size: 10, font: regular, color: rgb(0.12, 0.14, 0.12) }));
-      }
-    }
-  }
-
-  report("Preparing the PDF...");
-  return pdf.save({ useObjectStreams: true });
 }
 
 function bucketPdfText(items: Array<{ text: string; x: number; y: number }>) {
@@ -493,9 +330,8 @@ function drawPdfTablePage(page: PDFPage, sheet: Sheet, firstRow: number, lastRow
       if (column > 0) page.drawLine({ start: { x, y }, end: { x, y: y + rowHeight }, thickness: 0.45, color: rgb(0.82, 0.83, 0.81) });
       const content = (row.get(firstColumn + column) ?? "").replace(/[^\x20-\x7e\u00a0-\u00ff]/g, "?");
       if (content) {
-        let shown = content;
-        while (shown.length > 1 && font.widthOfTextAtSize(shown, 8) > columnWidth - 8) shown = `${shown.slice(0, -2)}…`;
-        page.drawText(shown, { x: x + 4, y: y + 7, size: 8, font, color: rgb(0.16, 0.17, 0.16), maxWidth: columnWidth - 8 });
+        const fitSize = Math.max(1.5, Math.min(8, (columnWidth - 8) / Math.max(1, font.widthOfTextAtSize(content, 1))));
+        page.drawText(content, { x: x + 4, y: y + 7, size: fitSize, font, color: rgb(0.16, 0.17, 0.16) });
       }
     }
   }
